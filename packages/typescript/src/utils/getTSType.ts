@@ -297,6 +297,12 @@ export default function getTSType(
   if (node.type === 'TSTypeOperator') {
     const annotation = child(node, 'typeAnnotation');
 
+    if (node.operator === 'readonly' && annotation) {
+      const type = getTSType(file, annotation, resolving);
+
+      if (type) return { ...type, raw: source(file, node) };
+    }
+
     if (node.operator === 'keyof' && annotation?.type === 'TSTypeLiteral') {
       return {
         name: 'union',

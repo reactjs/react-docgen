@@ -1,0 +1,60 @@
+[
+  {
+    "description": "",
+    "displayName": "MyComponent",
+    "methods": [],
+    "props": {
+      "names": {
+        "required": true,
+        "tsType": {
+          "name": "Array",
+          "elements": [
+            {
+              "name": "string"
+            }
+          ],
+          "raw": "readonly string[]"
+        },
+        "description": ""
+      },
+      "pair": {
+        "required": true,
+        "tsType": {
+          "name": "tuple",
+          "raw": "readonly [string, number]",
+          "elements": [
+            {
+              "name": "string"
+            },
+            {
+              "name": "number"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "values": {
+        "required": true,
+        "tsType": {
+          "name": "Array",
+          "elements": [
+            {
+              "name": "union",
+              "raw": "string | number",
+              "elements": [
+                {
+                  "name": "string"
+                },
+                {
+                  "name": "number"
+                }
+              ]
+            }
+          ],
+          "raw": "readonly (string | number)[]"
+        },
+        "description": ""
+      }
+    }
+  }
+]

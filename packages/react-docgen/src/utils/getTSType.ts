@@ -428,6 +428,15 @@ function handleTSTypeOperator(
   path: NodePath<TSTypeOperator>,
   typeParams: TypeParameters | null,
 ): TypeDescriptor<TSFunctionSignatureType> | null {
+  if (path.node.operator === 'readonly') {
+    // `readonly string[]` and `readonly [A, B]` describe the same values as the
+    // array or tuple they wrap.
+    return {
+      ...getTSTypeWithResolvedTypes(path.get('typeAnnotation'), typeParams),
+      raw: printValue(path),
+    };
+  }
+
   if (path.node.operator !== 'keyof') {
     return null;
   }
