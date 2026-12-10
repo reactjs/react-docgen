@@ -42,7 +42,7 @@ describe('Babel differential', () => {
   }
 });
 
-describe('Babel mixin differential', () => {
+describe('Babel TypeScript differential', () => {
   const parse = createDocgen({
     handlers: [componentHandler, typescriptPropsHandler],
     parser: babelParser,
@@ -52,7 +52,10 @@ describe('Babel mixin differential', () => {
   for (const integrationCase of loadIntegrationCases({
     languages: ['typescript'],
   })) {
-    if (!integrationCase.id.startsWith('typescript/definitions/mixin-')) {
+    if (
+      !integrationCase.id.startsWith('typescript/definitions/mixin-') &&
+      integrationCase.id !== 'typescript/types/readonly-arrays'
+    ) {
       continue;
     }
 

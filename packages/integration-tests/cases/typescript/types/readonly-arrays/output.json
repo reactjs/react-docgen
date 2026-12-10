@@ -54,6 +54,61 @@
           "raw": "readonly (string | number)[]"
         },
         "description": ""
+      },
+      "namesAlias": {
+        "required": true,
+        "tsType": {
+          "name": "Array",
+          "elements": [
+            {
+              "name": "string"
+            }
+          ],
+          "raw": "readonly string[]"
+        },
+        "description": ""
+      },
+      "pairAlias": {
+        "required": true,
+        "tsType": {
+          "name": "tuple",
+          "raw": "readonly [string, number]",
+          "elements": [
+            {
+              "name": "string"
+            },
+            {
+              "name": "number"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "tree": {
+        "required": true,
+        "tsType": {
+          "name": "signature",
+          "type": "object",
+          "raw": "{ children: readonly Tree[] }",
+          "signature": {
+            "properties": [
+              {
+                "key": "children",
+                "value": {
+                  "name": "Array",
+                  "elements": [
+                    {
+                      "name": "Tree"
+                    }
+                  ],
+                  "raw": "readonly Tree[]",
+                  "required": true
+                }
+              }
+            ]
+          }
+        },
+        "description": ""
       }
     }
   }

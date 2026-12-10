@@ -109,7 +109,11 @@ function objectType(
   };
 }
 
-function functionType(file: FileState, node: AstNode): TypeDescriptor {
+function functionType(
+  file: FileState,
+  node: AstNode,
+  resolving: Set<string>,
+): TypeDescriptor {
   const parameters = nodes(node, 'params');
   const returnType = child(node, 'returnType');
 
@@ -132,7 +136,7 @@ function functionType(file: FileState, node: AstNode): TypeDescriptor {
         return annotation
           ? [
               {
-                type: getTSType(file, annotation),
+                type: getTSType(file, annotation, resolving),
                 name,
                 ...(parameter.type === 'RestElement' ? { rest: true } : {}),
                 ...(parameter.optional ? { optional: true } : {}),
@@ -140,7 +144,9 @@ function functionType(file: FileState, node: AstNode): TypeDescriptor {
             ]
           : [];
       }),
-      return: returnType ? getTSType(file, returnType) : { name: 'void' },
+      return: returnType
+        ? getTSType(file, returnType, resolving)
+        : { name: 'void' },
     },
   };
 }
@@ -180,7 +186,7 @@ export default function getTSType(
       name: node.type === 'TSUnionType' ? 'union' : 'intersection',
       raw: source(file, node),
       elements: nodes(node, 'types').flatMap((item) => {
-        const type = getTSType(file, item);
+        const type = getTSType(file, item, resolving);
 
         return type ? [type] : [];
       }),
@@ -192,7 +198,9 @@ export default function getTSType(
 
     return {
       name: 'Array',
-      elements: element ? [getTSType(file, element)].filter(Boolean) : [],
+      elements: element
+        ? [getTSType(file, element, resolving)].filter(Boolean)
+        : [],
       raw: source(file, node),
     };
   }
@@ -202,14 +210,23 @@ export default function getTSType(
       name: 'tuple',
       raw: source(file, node),
       elements: nodes(node, 'elementTypes').flatMap((item) => {
-        const type = getTSType(file, item);
+        const type = getTSType(file, item, resolving);
 
         return type ? [type] : [];
       }),
     };
   }
 
-  if (node.type === 'TSFunctionType') return functionType(file, node);
+  if (node.type === 'TSParenthesizedType') {
+    return getTSType(
+      file,
+      child(node, 'typeAnnotation') ?? undefined,
+      resolving,
+    );
+  }
+
+  if (node.type === 'TSFunctionType')
+    return functionType(file, node, resolving);
   if (node.type === 'TSTypeLiteral') return objectType(file, node, resolving);
 
   if (node.type === 'TSTypeReference') {
@@ -228,7 +245,9 @@ export default function getTSType(
           statement.node.typeAnnotation.type === 'TSIntersectionType' ||
           statement.node.typeAnnotation.type === 'TSTypeLiteral' ||
           statement.node.typeAnnotation.type === 'TSArrayType' ||
-          statement.node.typeAnnotation.type === 'TSTypeReference')
+          statement.node.typeAnnotation.type === 'TSTypeReference' ||
+          (statement.node.typeAnnotation.type === 'TSTypeOperator' &&
+            statement.node.typeAnnotation.operator === 'readonly'))
       ) {
         resolving.add(name);
         let annotation = statement.node.typeAnnotation;
@@ -260,7 +279,7 @@ export default function getTSType(
       child(node, 'typeArguments') ?? child(node, 'typeParameters');
     const elements = typeArguments
       ? nodes(typeArguments, 'params').flatMap((item) => {
-          const type = getTSType(file, item);
+          const type = getTSType(file, item, resolving);
 
           return type ? [type] : [];
         })
