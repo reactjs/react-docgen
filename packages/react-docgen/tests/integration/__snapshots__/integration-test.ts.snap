@@ -2138,6 +2138,124 @@ exports[`integration > fixtures > processes component "namespace-export.tsx" wit
 ]
 `;
 
+exports[`integration > fixtures > processes component "readonly-types.tsx" without errors 1`] = `
+[
+  {
+    "description": "",
+    "displayName": "MyComponent",
+    "methods": [],
+    "props": {
+      "names": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "elements": [
+            {
+              "name": "string",
+            },
+          ],
+          "name": "Array",
+          "raw": "readonly string[]",
+        },
+      },
+      "namesAlias": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "elements": [
+            {
+              "name": "string",
+            },
+          ],
+          "name": "Array",
+          "raw": "readonly string[]",
+        },
+      },
+      "pair": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "elements": [
+            {
+              "name": "string",
+            },
+            {
+              "name": "number",
+            },
+          ],
+          "name": "tuple",
+          "raw": "readonly [string, number]",
+        },
+      },
+      "pairAlias": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "elements": [
+            {
+              "name": "string",
+            },
+            {
+              "name": "number",
+            },
+          ],
+          "name": "tuple",
+          "raw": "readonly [string, number]",
+        },
+      },
+      "tree": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "name": "signature",
+          "raw": "{ children: readonly Tree[] }",
+          "signature": {
+            "properties": [
+              {
+                "key": "children",
+                "value": {
+                  "elements": [
+                    {
+                      "name": "Tree",
+                    },
+                  ],
+                  "name": "Array",
+                  "raw": "readonly Tree[]",
+                  "required": true,
+                },
+              },
+            ],
+          },
+          "type": "object",
+        },
+      },
+      "values": {
+        "description": "",
+        "required": true,
+        "tsType": {
+          "elements": [
+            {
+              "elements": [
+                {
+                  "name": "string",
+                },
+                {
+                  "name": "number",
+                },
+              ],
+              "name": "union",
+              "raw": "string | number",
+            },
+          ],
+          "name": "Array",
+          "raw": "readonly (string | number)[]",
+        },
+      },
+    },
+  },
+]
+`;
+
 exports[`integration > fixtures > processes component "test-all-imports.tsx" without errors 1`] = `
 [
   {

@@ -448,6 +448,13 @@ function handleTSTypeOperator(
   path: NodePath<TSTypeOperator>,
   typeParams: TypeParameters | null,
 ): TypeDescriptor<TSFunctionSignatureType> | null {
+  if (path.node.operator === 'readonly') {
+    return {
+      ...getTSTypeWithResolvedTypes(path.get('typeAnnotation'), typeParams),
+      raw: printValue(path),
+    };
+  }
+
   if (path.node.operator !== 'keyof') {
     return null;
   }
