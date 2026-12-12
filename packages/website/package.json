@@ -17,7 +17,7 @@
     "@codemirror/view": "6.43.15",
     "@headlessui/react": "2.2.10",
     "@tailwindcss/postcss": "4.3.5",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@uiw/react-codemirror": "4.25.12",
     "clsx": "2.1.1",
