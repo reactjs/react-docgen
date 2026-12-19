@@ -25,7 +25,7 @@
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.2",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-prettier": "5.5.7",
     "execa": "10.2.1",
