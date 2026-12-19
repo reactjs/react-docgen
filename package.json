@@ -30,7 +30,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "execa": "10.2.1",
     "globals": "17.15.0",
-    "nx": "24.0.6",
+    "nx": "24.1.1",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "rimraf": "6.1.5",
