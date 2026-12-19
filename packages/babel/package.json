@@ -30,8 +30,8 @@
     "@babel/types": "^7.28.2 || ^8.0.0"
   },
   "devDependencies": {
-    "@babel/core": "7.29.19",
-    "@babel/types": "7.29.18",
+    "@babel/core": "7.29.20",
+    "@babel/types": "7.29.20",
     "@types/babel__core": "7.20.5"
   },
   "license": "MIT"
