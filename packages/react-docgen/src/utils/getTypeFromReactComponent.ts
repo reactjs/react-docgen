@@ -206,7 +206,15 @@ export function applyToTypeProperties(
   if (visited.has(path.node)) return;
   visited.add(path.node);
 
-  if (path.isObjectTypeAnnotation()) {
+  if (path.isTSParenthesizedType()) {
+    applyToTypeProperties(
+      documentation,
+      path.get('typeAnnotation'),
+      callback,
+      typeParams,
+      visited,
+    );
+  } else if (path.isObjectTypeAnnotation()) {
     path
       .get('properties')
       .forEach((propertyPath) => callback(propertyPath, typeParams));

@@ -263,6 +263,27 @@ describe('codeTypeHandler', () => {
     expect(Object.keys(documentation.descriptors)).toEqual(['b', 'a']);
   });
 
+  test('supports parenthesized TypeScript prop types', () => {
+    const definition = parseTypescript
+      .statement(
+        `(props: Props) => null;
+         type A = { a: number };
+         type B = { b: string };
+         type C = { c: boolean };
+         type Props = { foo: string } & (A) & (B & (C));`,
+      )
+      .get('expression') as NodePath<ArrowFunctionExpression>;
+
+    codeTypeHandler(documentation, definition);
+
+    expect(Object.keys(documentation.descriptors)).toEqual([
+      'foo',
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
   test('does support utility types inline', () => {
     const definition = parse
       .statement(

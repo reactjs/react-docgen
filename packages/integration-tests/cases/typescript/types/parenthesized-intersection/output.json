@@ -1,0 +1,37 @@
+[
+  {
+    "description": "Props from parenthesized intersection members",
+    "displayName": "Component",
+    "methods": [],
+    "props": {
+      "className": {
+        "required": false,
+        "tsType": {
+          "name": "string"
+        },
+        "description": "Class name prop"
+      },
+      "label": {
+        "required": true,
+        "tsType": {
+          "name": "string"
+        },
+        "description": "Label prop"
+      },
+      "icon": {
+        "required": false,
+        "tsType": {
+          "name": "string"
+        },
+        "description": "Icon prop"
+      },
+      "size": {
+        "required": true,
+        "tsType": {
+          "name": "number"
+        },
+        "description": "Size prop"
+      }
+    }
+  }
+]
