@@ -132,7 +132,11 @@ export default (componentDefinition: NodePath): NodePath[] => {
       const params = superTypes.get('params');
 
       if (params.length >= 1) {
-        const propsTypePath = params[params.length === 3 ? 1 : 0];
+        // Only legacy Flow uses <DefaultProps, Props, State>. In TypeScript
+        // the third argument is the snapshot type.
+        const legacyFlow =
+          superTypes.isTypeParameterInstantiation() && params.length === 3;
+        const propsTypePath = params[legacyFlow ? 1 : 0];
 
         if (propsTypePath) {
           typePaths.push(propsTypePath);
@@ -196,6 +200,69 @@ export default (componentDefinition: NodePath): NodePath[] => {
   return typePaths.map((typePath) => unwrapBuiltinTSPropTypes(typePath));
 };
 
+function resolvePropsType(path: NodePath): NodePath | undefined {
+  if (!path.isTSTypeReference()) return resolveGenericTypeAnnotation(path);
+
+  const typeList = path.findParent(
+    (parent) =>
+      (parent.isTSTypeParameterInstantiation() ||
+        parent.isTSTypeParameterDeclaration()) &&
+      parent.parentPath.isClass(),
+  );
+  const definition = typeList?.parentPath;
+
+  if (!definition?.isClass()) return resolveGenericTypeAnnotation(path);
+
+  const name = path.get('typeName');
+  const parameters = definition.get('typeParameters');
+
+  if (name.isIdentifier() && parameters.isTSTypeParameterDeclaration()) {
+    const parameter = parameters
+      .get('params')
+      .find((param) => param.node.name === name.node.name);
+
+    // Even an unconstrained class parameter shadows outer declarations.
+    if (parameter) {
+      const constraint = parameter.get('constraint');
+
+      return constraint.hasNode()
+        ? unwrapBuiltinTSPropTypes(constraint)
+        : undefined;
+    }
+  }
+
+  if (
+    typeList?.isTSTypeParameterInstantiation() &&
+    typeList.node.params.length !== 3
+  ) {
+    return resolveGenericTypeAnnotation(path);
+  }
+
+  // Only read direct object declarations here. Following a parent type
+  // or a generic alias can require substituting type arguments.
+  if (!name.isIdentifier() || path.node.typeParameters) return;
+
+  const declaration = resolveToValue(name);
+
+  if (declaration.isTSInterfaceDeclaration()) {
+    if (declaration.node.typeParameters || declaration.node.extends?.length) {
+      return;
+    }
+
+    return declaration;
+  }
+  if (
+    declaration.isTSTypeAliasDeclaration() &&
+    !declaration.node.typeParameters
+  ) {
+    const type = declaration.get('typeAnnotation');
+
+    if (type.isTSTypeLiteral()) return type;
+  }
+
+  return;
+}
+
 export function applyToTypeProperties(
   documentation: Documentation,
   path: NodePath,
@@ -245,7 +312,7 @@ export function applyToTypeProperties(
   } else if (!path.isUnionTypeAnnotation()) {
     // The react-docgen output format does not currently allow
     // for the expression of union types
-    const typePath = resolveGenericTypeAnnotation(path);
+    const typePath = resolvePropsType(path);
 
     if (typePath) {
       applyToTypeProperties(
