@@ -104,6 +104,15 @@ describe('resolveToValue', () => {
       expect(resolveToValue(path).node.type).toBe('FunctionDeclaration');
     });
 
+    test('resolves satisfies expressions', () => {
+      const path = parseTypescript.expressionLast(`
+      function foo() {}
+      (foo satisfies any);
+    `);
+
+      expect(resolveToValue(path).node.type).toBe('FunctionDeclaration');
+    });
+
     test('resolves type alias', () => {
       const path = parseTypescript.statement(
         `let action: Action;
