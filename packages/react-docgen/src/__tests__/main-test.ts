@@ -48,6 +48,72 @@ describe('main', () => {
     `);
   });
 
+  test('documents the constraint of the class props type parameter', () => {
+    const [doc] = parse(
+      `
+        import { Component } from 'react';
+        interface Props {
+          /** Display label */
+          label: string;
+          count?: number;
+        }
+        export default class Card<S extends { busy: boolean }, P extends Props>
+          extends Component<P, S, number> {
+          render() { return null; }
+        }
+      `,
+      { filename: 'Card.tsx' },
+    );
+
+    expect(doc?.props).toEqual({
+      label: {
+        description: 'Display label',
+        required: true,
+        tsType: { name: 'string' },
+      },
+      count: { description: '', required: false, tsType: { name: 'number' } },
+    });
+  });
+
+  test('resolves props constraints in the class scope', () => {
+    const [doc] = parse(
+      `
+        import React from 'react';
+        interface T { unrelated: number }
+        interface Named { name: string }
+        export default class Card<T extends Named, P extends T & { id: number }>
+          extends React.PureComponent<P> {
+          render() { return null; }
+        }
+      `,
+      { filename: 'Card.tsx' },
+    );
+
+    expect(Object.keys(doc?.props ?? {})).toEqual(['name', 'id']);
+  });
+
+  test.each(['WithId<Props>', 'Inherited'])(
+    'does not resolve generic alias parameters as outer props in %s',
+    (constraint) => {
+      const [doc] = parse(
+        `
+          import React from 'react';
+          interface V { unrelated: string }
+          interface Props { name: string }
+          type WithId<V> = V & { id: number };
+          interface Inherited extends WithId<Props> { own: boolean }
+          export default class Card<P extends ${constraint}>
+            extends React.Component<P> {
+            render() { return null; }
+          }
+        `,
+        { filename: 'Card.tsx' },
+      );
+
+      expect(doc?.props).toBeUndefined();
+    },
+  );
+
   describe('Class definition', () => {
     testMain(`
       const React = require("react");
