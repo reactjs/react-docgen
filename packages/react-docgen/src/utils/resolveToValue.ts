@@ -223,6 +223,7 @@ export default function resolveToValue(path: NodePath): NodePath {
   } else if (
     path.isTypeCastExpression() ||
     path.isTSAsExpression() ||
+    path.isTSSatisfiesExpression() ||
     path.isTSTypeAssertion()
   ) {
     return resolveToValue(path.get('expression') as NodePath);

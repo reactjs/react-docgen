@@ -7,7 +7,7 @@ import type {
   ObjectExpression,
   VariableDeclaration,
 } from '@babel/types';
-import { parse, makeMockImporter } from '../../../tests/utils';
+import { parse, parseTypescript, makeMockImporter } from '../../../tests/utils';
 import DocumentationBuilder from '../../Documentation';
 import type DocumentationMock from '../../__mocks__/Documentation';
 import defaultPropsHandler from '../defaultPropsHandler.js';
@@ -253,6 +253,22 @@ describe('defaultPropsHandler', () => {
   });
 
   describe('ClassDeclaration with static defaultProps', () => {
+    test('resolves default props declared with satisfies', () => {
+      const src = `
+        class Foo {
+          static defaultProps = { foo: "bar" } satisfies Partial<Props>;
+        }
+      `;
+
+      defaultPropsHandler(
+        documentation,
+        parseTypescript.statement<ClassDeclaration>(src),
+      );
+      expect(documentation.descriptors).toEqual({
+        foo: { defaultValue: { value: '"bar"', computed: false } },
+      });
+    });
+
     test('should find prop default values that are literals', () => {
       const src = `
         class Foo {
