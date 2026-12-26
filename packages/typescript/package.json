@@ -26,8 +26,8 @@
   },
   "dependencies": {
     "@react-docgen/core": "workspace:*",
-    "@typescript-eslint/typescript-estree": "8.76.0",
-    "@typescript-eslint/visitor-keys": "8.76.0"
+    "@typescript-eslint/typescript-estree": "8.77.0",
+    "@typescript-eslint/visitor-keys": "8.77.0"
   },
   "devDependencies": {
     "@react-docgen/babel": "workspace:*",
