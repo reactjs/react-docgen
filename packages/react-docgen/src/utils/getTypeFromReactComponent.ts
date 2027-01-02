@@ -5,6 +5,7 @@ import getTypeAnnotation from './getTypeAnnotation.js';
 import getTypeParameters from './getTypeParameters.js';
 import getTypeArguments from './getTypeArguments.js';
 import isReactComponentClass from './isReactComponentClass.js';
+import isReactFunctionComponentType from './isReactFunctionComponentType.js';
 import isReactForwardRefCall from './isReactForwardRefCall.js';
 import resolveGenericTypeAnnotation from './resolveGenericTypeAnnotation.js';
 import resolveToValue from './resolveToValue.js';
@@ -65,20 +66,11 @@ function findAssignedVariableType(
 
   if (!typeAnnotation) return null;
 
-  if (typeAnnotation.isTSTypeReference()) {
-    const typeName = typeAnnotation.get('typeName');
+  if (isReactFunctionComponentType(typeAnnotation)) {
+    const typeParameters = typeAnnotation.get('typeParameters');
 
-    if (
-      isReactBuiltinReference(typeName, 'FunctionComponent') ||
-      isReactBuiltinReference(typeName, 'FC') ||
-      isReactBuiltinReference(typeName, 'VoidFunctionComponent') ||
-      isReactBuiltinReference(typeName, 'VFC')
-    ) {
-      const typeParameters = typeAnnotation.get('typeParameters');
-
-      if (typeParameters.hasNode()) {
-        return typeParameters.get('params')[0] ?? null;
-      }
+    if (typeParameters.hasNode()) {
+      return typeParameters.get('params')[0] ?? null;
     }
   }
 
