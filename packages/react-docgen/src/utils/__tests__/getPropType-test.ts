@@ -61,6 +61,26 @@ describe('getPropType', () => {
       ],
     });
 
+    // docblock comments on enum values become their descriptions
+    expect(
+      getPropType(
+        parse.expression(`oneOf([
+          /** horizontal */
+          "row",
+          /** vertical */
+          "column",
+          "stretch",
+        ])`),
+      ),
+    ).toEqual({
+      name: 'enum',
+      value: [
+        { value: '"row"', computed: false, description: 'horizontal' },
+        { value: '"column"', computed: false, description: 'vertical' },
+        { value: '"stretch"', computed: false },
+      ],
+    });
+
     expect(getPropType(parse.expression('oneOfType([number, bool])'))).toEqual({
       name: 'union',
       value: [{ name: 'number' }, { name: 'bool' }],
