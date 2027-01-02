@@ -457,4 +457,131 @@ describe('codeTypeHandler', () => {
 
     expect(documentation.descriptors).toMatchSnapshot();
   });
+
+  describe('Flow $Shape utility type', () => {
+    test('marks top-level properties optional and keeps nested fields shallow', () => {
+      const definition = parse.statement(`
+        class Foo extends Component<Props> {}
+        var React = require('React');
+        var Component = React.Component;
+        type Props = $Shape<{
+          /** Required in inner type, optional in $Shape */
+          foo: string,
+          bar?: number,
+          nested: { inner: boolean },
+        }>;
+      `);
+
+      codeTypeHandler(documentation, definition);
+
+      expect(documentation.descriptors).toEqual({
+        foo: {
+          description: 'Required in inner type, optional in $Shape',
+          required: false,
+          flowType: { name: 'string' },
+        },
+        bar: {
+          description: '',
+          required: false,
+          flowType: { name: 'number' },
+        },
+        nested: {
+          description: '',
+          required: false,
+          flowType: {
+            name: 'signature',
+            type: 'object',
+            raw: '{ inner: boolean }',
+            signature: {
+              properties: [
+                {
+                  key: 'inner',
+                  value: { name: 'boolean', required: true },
+                },
+              ],
+            },
+          },
+        },
+      });
+    });
+
+    test('handles nested $ReadOnly<$Shape<...>> and type aliases', () => {
+      const definition = parse.statement(`
+        class Foo extends Component<Props> {}
+        var React = require('React');
+        var Component = React.Component;
+        type Base = { foo: string };
+        type PartialBase = $ReadOnly<$Shape<Base>>;
+        type Props = PartialBase;
+      `);
+
+      codeTypeHandler(documentation, definition);
+
+      expect(documentation.descriptors).toEqual({
+        foo: {
+          description: '',
+          required: false,
+          flowType: { name: 'string' },
+        },
+      });
+    });
+
+    test('handles spread $Shape<Base> and preserves required overrides', () => {
+      const definition = parse.statement(`
+        class Foo extends Component<Props> {}
+        var React = require('React');
+        var Component = React.Component;
+        type Base = { foo: string, override: string };
+        type Props = {
+          ...$Shape<Base>,
+          bar: number,
+          override: string,
+        };
+      `);
+
+      codeTypeHandler(documentation, definition);
+
+      expect(documentation.descriptors).toEqual({
+        foo: {
+          description: '',
+          required: false,
+          flowType: { name: 'string' },
+        },
+        bar: {
+          description: '',
+          required: true,
+          flowType: { name: 'number' },
+        },
+        override: {
+          description: '',
+          required: true,
+          flowType: { name: 'string' },
+        },
+      });
+    });
+
+    test('handles intersection with $Shape', () => {
+      const definition = parse.statement(`
+        class Foo extends Component<Props> {}
+        var React = require('React');
+        var Component = React.Component;
+        type Props = { foo: string } & $Shape<{ bar: number }>;
+      `);
+
+      codeTypeHandler(documentation, definition);
+
+      expect(documentation.descriptors).toEqual({
+        foo: {
+          description: '',
+          required: true,
+          flowType: { name: 'string' },
+        },
+        bar: {
+          description: '',
+          required: false,
+          flowType: { name: 'number' },
+        },
+      });
+    });
+  });
 });

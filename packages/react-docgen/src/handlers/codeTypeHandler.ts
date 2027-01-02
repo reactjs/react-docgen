@@ -1,5 +1,5 @@
 import type Documentation from '../Documentation.js';
-import { unwrapUtilityType } from '../utils/flowUtilityTypes.js';
+import { unwrapUtilityTypeWithInfo } from '../utils/flowUtilityTypes.js';
 import getFlowType from '../utils/getFlowType.js';
 import getTypeFromReactComponent, {
   applyToTypeProperties,
@@ -18,20 +18,28 @@ function setPropDescriptor(
   documentation: Documentation,
   path: NodePath,
   typeParams: TypeParameters | null,
+  optional = false,
 ): void {
   if (path.isObjectTypeSpreadProperty()) {
-    const argument = unwrapUtilityType(
-      path.get('argument'),
-    ) as NodePath<FlowType>;
+    const unwrapped = unwrapUtilityTypeWithInfo(path.get('argument'));
+    const argument = unwrapped.path as NodePath<FlowType>;
+    const spreadOptional = optional || unwrapped.optional;
 
     if (argument.isObjectTypeAnnotation()) {
       applyToTypeProperties(
         documentation,
         argument,
-        (propertyPath, innerTypeParams) => {
-          setPropDescriptor(documentation, propertyPath, innerTypeParams);
+        (propertyPath, innerTypeParams, innerOptional) => {
+          setPropDescriptor(
+            documentation,
+            propertyPath,
+            innerTypeParams,
+            innerOptional,
+          );
         },
         typeParams,
+        new WeakSet(),
+        spreadOptional,
       );
 
       return;
@@ -50,10 +58,17 @@ function setPropDescriptor(
       applyToTypeProperties(
         documentation,
         right,
-        (propertyPath, innerTypeParams) => {
-          setPropDescriptor(documentation, propertyPath, innerTypeParams);
+        (propertyPath, innerTypeParams, innerOptional) => {
+          setPropDescriptor(
+            documentation,
+            propertyPath,
+            innerTypeParams,
+            innerOptional,
+          );
         },
         typeParams,
+        new WeakSet(),
+        spreadOptional,
       );
     } else if (!(
       'typeParameters' in argument.node && argument.node.typeParameters
@@ -68,7 +83,7 @@ function setPropDescriptor(
 
     const propDescriptor = documentation.getPropDescriptor(propName);
 
-    propDescriptor.required = !path.node.optional;
+    propDescriptor.required = !optional && !path.node.optional;
     propDescriptor.flowType = type;
 
     // We are doing this here instead of in a different handler
@@ -118,8 +133,8 @@ const codeTypeHandler: Handler = function (
     applyToTypeProperties(
       documentation,
       typePath,
-      (propertyPath, typeParams) => {
-        setPropDescriptor(documentation, propertyPath, typeParams);
+      (propertyPath, typeParams, optional) => {
+        setPropDescriptor(documentation, propertyPath, typeParams, optional);
       },
       null,
     );

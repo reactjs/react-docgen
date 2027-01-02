@@ -1,14 +1,21 @@
 import type { NodePath } from '@babel/traverse';
 import isUnreachableFlowType from '../utils/isUnreachableFlowType.js';
 import resolveToValue from '../utils/resolveToValue.js';
-import { unwrapUtilityType } from './flowUtilityTypes.js';
+import { unwrapUtilityTypeWithInfo } from './flowUtilityTypes.js';
 import getTypeIdentifier from './getTypeIdentifier.js';
 
 function tryResolveGenericTypeAnnotation(
   path: NodePath,
-  seen = new WeakSet<object>(),
+  seen: WeakSet<object>,
+  state: { optional: boolean },
 ): NodePath | undefined {
-  let typePath = unwrapUtilityType(path);
+  const unwrapped = unwrapUtilityTypeWithInfo(path);
+
+  if (unwrapped.optional) {
+    state.optional = true;
+  }
+
+  let typePath = unwrapped.path;
   const idPath = getTypeIdentifier(typePath);
 
   if (idPath) {
@@ -20,11 +27,16 @@ function tryResolveGenericTypeAnnotation(
     seen.add(typePath.node);
 
     if (typePath.isTypeAlias()) {
-      return tryResolveGenericTypeAnnotation(typePath.get('right'), seen);
+      return tryResolveGenericTypeAnnotation(
+        typePath.get('right'),
+        seen,
+        state,
+      );
     } else if (typePath.isTSTypeAliasDeclaration()) {
       return tryResolveGenericTypeAnnotation(
         typePath.get('typeAnnotation'),
         seen,
+        state,
       );
     }
 
@@ -32,6 +44,17 @@ function tryResolveGenericTypeAnnotation(
   }
 
   return typePath;
+}
+
+export function resolveGenericTypeAnnotationWithInfo(
+  path: NodePath,
+): { path: NodePath; optional: boolean } | undefined {
+  const state = { optional: false };
+  const typePath = tryResolveGenericTypeAnnotation(path, new WeakSet(), state);
+
+  if (!typePath || typePath === path) return;
+
+  return { path: typePath, optional: state.optional };
 }
 
 /**
@@ -42,9 +65,5 @@ function tryResolveGenericTypeAnnotation(
 export default function resolveGenericTypeAnnotation(
   path: NodePath,
 ): NodePath | undefined {
-  const typePath = tryResolveGenericTypeAnnotation(path);
-
-  if (!typePath || typePath === path) return;
-
-  return typePath;
+  return resolveGenericTypeAnnotationWithInfo(path)?.path;
 }

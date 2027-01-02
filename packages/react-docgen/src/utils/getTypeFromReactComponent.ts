@@ -6,7 +6,9 @@ import getTypeAnnotation from './getTypeAnnotation.js';
 import getTypeParameters from './getTypeParameters.js';
 import isReactComponentClass from './isReactComponentClass.js';
 import isReactForwardRefCall from './isReactForwardRefCall.js';
-import resolveGenericTypeAnnotation from './resolveGenericTypeAnnotation.js';
+import resolveGenericTypeAnnotation, {
+  resolveGenericTypeAnnotationWithInfo,
+} from './resolveGenericTypeAnnotation.js';
 import resolveToValue from './resolveToValue.js';
 import type { TypeParameters } from './getTypeParameters.js';
 import type {
@@ -206,9 +208,14 @@ export default (componentDefinition: NodePath): NodePath[] => {
 export function applyToTypeProperties(
   documentation: Documentation,
   path: NodePath,
-  callback: (propertyPath: NodePath, params: TypeParameters | null) => void,
+  callback: (
+    propertyPath: NodePath,
+    params: TypeParameters | null,
+    optional?: boolean,
+  ) => void,
   typeParams: TypeParameters | null,
   visited = new WeakSet<object>(),
+  optional = false,
 ): void {
   if (visited.has(path.node)) return;
   visited.add(path.node);
@@ -216,25 +223,25 @@ export function applyToTypeProperties(
   if (path.isObjectTypeAnnotation()) {
     path
       .get('properties')
-      .forEach((propertyPath) => callback(propertyPath, typeParams));
+      .forEach((propertyPath) => callback(propertyPath, typeParams, optional));
   } else if (path.isTSTypeLiteral()) {
     path
       .get('members')
-      .forEach((propertyPath) => callback(propertyPath, typeParams));
+      .forEach((propertyPath) => callback(propertyPath, typeParams, optional));
   } else if (path.isInterfaceDeclaration()) {
-    applyExtends(documentation, path, callback, typeParams, visited);
+    applyExtends(documentation, path, callback, typeParams, visited, optional);
 
     path
       .get('body')
       .get('properties')
-      .forEach((propertyPath) => callback(propertyPath, typeParams));
+      .forEach((propertyPath) => callback(propertyPath, typeParams, optional));
   } else if (path.isTSInterfaceDeclaration()) {
-    applyExtends(documentation, path, callback, typeParams, visited);
+    applyExtends(documentation, path, callback, typeParams, visited, optional);
 
     path
       .get('body')
       .get('body')
-      .forEach((propertyPath) => callback(propertyPath, typeParams));
+      .forEach((propertyPath) => callback(propertyPath, typeParams, optional));
   } else if (
     path.isIntersectionTypeAnnotation() ||
     path.isTSIntersectionType()
@@ -247,20 +254,22 @@ export function applyToTypeProperties(
           callback,
           typeParams,
           visited,
+          optional,
         ),
     );
   } else if (!path.isUnionTypeAnnotation()) {
     // The react-docgen output format does not currently allow
     // for the expression of union types
-    const typePath = resolveGenericTypeAnnotation(path);
+    const resolved = resolveGenericTypeAnnotationWithInfo(path);
 
-    if (typePath) {
+    if (resolved) {
       applyToTypeProperties(
         documentation,
-        typePath,
+        resolved.path,
         callback,
         typeParams,
         visited,
+        optional || resolved.optional,
       );
     }
   }
@@ -269,9 +278,14 @@ export function applyToTypeProperties(
 function applyExtends(
   documentation: Documentation,
   path: NodePath<InterfaceDeclaration | TSInterfaceDeclaration>,
-  callback: (propertyPath: NodePath, params: TypeParameters | null) => void,
+  callback: (
+    propertyPath: NodePath,
+    params: TypeParameters | null,
+    optional?: boolean,
+  ) => void,
   typeParams: TypeParameters | null,
   visited: WeakSet<object>,
+  optional = false,
 ): void {
   const classExtends = path.get('extends');
 
@@ -307,6 +321,7 @@ function applyExtends(
           callback,
           typeParams,
           visited,
+          optional,
         );
       } else {
         const idPath = getTypeIdentifier(extendsPath);

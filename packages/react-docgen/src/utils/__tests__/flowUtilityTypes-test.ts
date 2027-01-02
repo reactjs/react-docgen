@@ -1,5 +1,6 @@
 import {
   unwrapUtilityType,
+  unwrapUtilityTypeWithInfo,
   isSupportedUtilityType,
 } from '../flowUtilityTypes.js';
 import { parse } from '../../../tests/utils';
@@ -75,6 +76,14 @@ describe('flowTypeUtilities', () => {
       expect(isSupportedUtilityType(def.get('right'))).toBe(true);
     });
 
+    test('correctly returns true for $Shape', () => {
+      const def = parse.statement<TypeAlias>(`
+        type A = $Shape<{ foo: string }>
+      `);
+
+      expect(isSupportedUtilityType(def.get('right'))).toBe(true);
+    });
+
     test('correctly returns false for invalid type', () => {
       const def = parse.statement<TypeAlias>(`
         type A = $Homer<{ foo: string }>
@@ -89,6 +98,35 @@ describe('flowTypeUtilities', () => {
       `);
 
       expect(isSupportedUtilityType(def.get('right'))).toBe(false);
+    });
+  });
+
+  describe('unwrapUtilityTypeWithInfo', () => {
+    test('reports optional true for $Shape and nested wrappers', () => {
+      const def = parse.statement<TypeAlias>(`
+        type A = $ReadOnly<$Shape<{ foo: string }>>
+      `);
+
+      const result = unwrapUtilityTypeWithInfo(def.get('right'));
+
+      expect(result.optional).toBe(true);
+      expect(result.path).toBe(
+        (
+          (def.get('right') as NodePath<GenericTypeAnnotation>)
+            .get('typeParameters')
+            .get('params')[0] as NodePath<GenericTypeAnnotation>
+        )
+          .get('typeParameters')
+          .get('params')[0],
+      );
+    });
+
+    test('reports optional false for $ReadOnly and $Exact', () => {
+      const def = parse.statement<TypeAlias>(`
+        type A = $ReadOnly<$Exact<{ foo: string }>>
+      `);
+
+      expect(unwrapUtilityTypeWithInfo(def.get('right')).optional).toBe(false);
     });
   });
 });

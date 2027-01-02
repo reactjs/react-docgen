@@ -14,7 +14,7 @@ export function isSupportedUtilityType(
     if (idPath.isIdentifier()) {
       const name = idPath.node.name;
 
-      return name === '$Exact' || name === '$ReadOnly';
+      return name === '$Exact' || name === '$ReadOnly' || name === '$Shape';
     }
   }
 
@@ -22,14 +22,21 @@ export function isSupportedUtilityType(
 }
 
 /**
- * Unwraps well known utility types. For example:
- *
- *   $ReadOnly<T> => T
+ * Unwraps well known utility types and reports whether any unwrapped wrapper
+ * makes properties optional (e.g. `$Shape<T>`).
  */
-export function unwrapUtilityType(path: NodePath): NodePath {
+export function unwrapUtilityTypeWithInfo(path: NodePath): {
+  path: NodePath;
+  optional: boolean;
+} {
   let resultPath: NodePath = path;
+  let optional = false;
 
   while (isSupportedUtilityType(resultPath)) {
+    if (resultPath.get('id').isIdentifier({ name: '$Shape' })) {
+      optional = true;
+    }
+
     const typeParameters = resultPath.get('typeParameters');
 
     if (!typeParameters.hasNode()) break;
@@ -41,5 +48,15 @@ export function unwrapUtilityType(path: NodePath): NodePath {
     resultPath = firstParam;
   }
 
-  return resultPath;
+  return { path: resultPath, optional };
+}
+
+/**
+ * Unwraps well known utility types. For example:
+ *
+ *   $ReadOnly<T> => T
+ *   $Shape<T> => T
+ */
+export function unwrapUtilityType(path: NodePath): NodePath {
+  return unwrapUtilityTypeWithInfo(path).path;
 }
