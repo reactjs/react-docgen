@@ -195,4 +195,38 @@ describe('main', () => {
       );
     });
   });
+
+  test('documents components typed as FunctionComponent that return null', () => {
+    const docs = parse(
+      `
+        import type { FunctionComponent } from 'react';
+
+        interface Props {
+          /** id of the element to track */
+          id: string;
+        }
+
+        /** Tracks an element without rendering anything */
+        export const Tracker: FunctionComponent<Props> = () => {
+          return null;
+        };
+      `,
+      { filename: 'Tracker.tsx', babelOptions: { babelrc: false } },
+    );
+
+    expect(docs).toEqual([
+      {
+        description: 'Tracks an element without rendering anything',
+        displayName: 'Tracker',
+        methods: [],
+        props: {
+          id: {
+            description: 'id of the element to track',
+            required: true,
+            tsType: { name: 'string' },
+          },
+        },
+      },
+    ]);
+  });
 });

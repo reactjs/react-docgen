@@ -1,4 +1,9 @@
-import { parse } from '../../../tests/utils';
+import type {
+  ArrowFunctionExpression,
+  VariableDeclaration,
+} from '@babel/types';
+import type { NodePath } from '@babel/traverse';
+import { parse, parseTypescript } from '../../../tests/utils';
 import isStatelessComponent from '../isStatelessComponent.js';
 import { describe, expect, test } from 'vitest';
 
@@ -151,6 +156,71 @@ describe('isStatelessComponent', () => {
       `);
 
       expect(isStatelessComponent(def)).toBe(false);
+    });
+  });
+
+  describe('functions typed as React function components', () => {
+    function parseInit(src: string) {
+      return parseTypescript
+        .statementLast<VariableDeclaration>(src)
+        .get('declarations')[0]
+        .get('init') as NodePath<ArrowFunctionExpression>;
+    }
+
+    test.each(['FC', 'FunctionComponent', 'VFC', 'VoidFunctionComponent'])(
+      'accepts %s returning null',
+      (name) => {
+        const def = parseInit(`
+          import type { ${name} } from 'react';
+          const Foo: ${name}<{ id: string }> = () => null;
+        `);
+
+        expect(isStatelessComponent(def)).toBe(true);
+      },
+    );
+
+    test('accepts React.FC without type arguments', () => {
+      const def = parseInit(`
+        import * as React from 'react';
+        const Foo: React.FC = function () { return null; };
+      `);
+
+      expect(isStatelessComponent(def)).toBe(true);
+    });
+
+    test('accepts functions returning a prop', () => {
+      const def = parseInit(`
+        import type { FC } from 'react';
+        const Foo: FC<{ children: string }> = ({ children }) => children;
+      `);
+
+      expect(isStatelessComponent(def)).toBe(true);
+    });
+
+    test('does not accept untyped functions returning null', () => {
+      const def = parseInit(`
+        const foo = (options: { id: string }) => null;
+      `);
+
+      expect(isStatelessComponent(def)).toBe(false);
+    });
+
+    test('does not accept other function types returning null', () => {
+      const def = parseInit(`
+        import type { FC } from './types';
+        const foo: FC<{ id: string }> = () => null;
+      `);
+
+      expect(isStatelessComponent(def)).toBe(false);
+    });
+
+    test('does not accept functions nested in a typed component', () => {
+      const def = parseInit(`
+        import type { FC } from 'react';
+        const Foo: FC = () => () => null;
+      `);
+
+      expect(isStatelessComponent(def.get('body'))).toBe(false);
     });
   });
 });
