@@ -36,12 +36,20 @@ function getEnumValuesFromArrayExpression(
     // try to resolve the array element to it's value
     const value = resolveToValue(elementPath as NodePath<Expression>);
 
-    return values.push({
+    const descriptor: Record<string, unknown> = {
       value: printValue(
         value.parentPath?.isImportDeclaration() ? elementPath : value,
       ),
       computed: !value.isLiteral(),
-    });
+    };
+
+    const docs = getDocblock(elementPath as NodePath<Expression>);
+
+    if (docs) {
+      descriptor.description = docs;
+    }
+
+    return values.push(descriptor);
   });
 
   return values;

@@ -195,4 +195,45 @@ describe('main', () => {
       );
     });
   });
+
+  describe('enum prop types', () => {
+    test('uses docblocks on enum values as their descriptions', () => {
+      const docs = parse(`
+        import React, { Component } from 'react';
+        import PropTypes from 'prop-types';
+
+        class Box extends Component {
+          render() {
+            return null;
+          }
+        }
+
+        Box.propTypes = {
+          /** layout direction */
+          flexDirection: PropTypes.oneOf([
+            /** horizontal */
+            'row',
+            /** vertical */
+            'column',
+            'stretch',
+          ]),
+        };
+
+        export default Box;
+      `);
+
+      expect(docs[0].props?.flexDirection).toEqual({
+        type: {
+          name: 'enum',
+          value: [
+            { value: "'row'", computed: false, description: 'horizontal' },
+            { value: "'column'", computed: false, description: 'vertical' },
+            { value: "'stretch'", computed: false },
+          ],
+        },
+        required: false,
+        description: 'layout direction',
+      });
+    });
+  });
 });
